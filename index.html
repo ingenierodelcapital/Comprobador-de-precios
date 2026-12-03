@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comprobador de precios</title>
+<style>
+  :root{--bg:#f3f4f6;--card:#fff;--ink:#1f2937;--muted:#6b7280;--line:#e5e7eb;--acc:#e8590c;--acc2:#1e3a5f;
+        --ok:#15803d;--okb:#dcfce7;--ko:#b91c1c;--kob:#fee2e2;--bl:#1d4ed8;--blb:#dbeafe;--gr:#4b5563;--grb:#e5e7eb;--am:#92400e;--amb:#fef3c7}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:14.5px}
+  header{background:var(--acc2);color:#fff;padding:16px 20px 0}
+  header h1{margin:0;font-size:20px}
+  header p{margin:4px 0 12px;opacity:.8;font-size:13px}
+  nav{display:flex;gap:4px;flex-wrap:wrap}
+  nav button{background:transparent;border:none;color:#cbd5e1;border-radius:8px 8px 0 0;padding:9px 16px;font-weight:600;cursor:pointer;font:inherit}
+  nav button.on{background:var(--bg);color:var(--acc2)}
+  main{max-width:1250px;margin:0 auto;padding:16px}
+  .tab{display:none}.tab.on{display:block}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:14px}
+  .panel h2{font-size:14px;margin:0 0 10px;color:var(--acc2);text-transform:uppercase;letter-spacing:.5px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+  label{display:block;font-size:11.5px;color:var(--muted);margin-bottom:3px}
+  input,select,textarea{width:100%;padding:7px 8px;border:1px solid #d1d5db;border-radius:6px;font:inherit;background:#fff}
+  input:focus,select:focus{outline:2px solid var(--acc);border-color:transparent}
+  button{font:inherit;cursor:pointer;border-radius:6px;border:1px solid #d1d5db;background:#fff;padding:7px 12px}
+  button:hover{background:#f3f4f6}
+  button:disabled{opacity:.5;cursor:default}
+  button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+  button.sec{background:var(--acc2);border-color:var(--acc2);color:#fff}
+  button.warn{color:var(--ko)}
+  button.mini{padding:3px 8px;font-size:12.5px}
+  .acciones{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .drop{border:2px dashed #cbd5e1;border-radius:10px;padding:26px;text-align:center;color:var(--muted);background:#fafafa;cursor:pointer}
+  .drop.over{border-color:var(--acc);background:#fff7ed}
+  .drop b{color:var(--acc2)}
+  .progreso{height:8px;background:#e5e7eb;border-radius:4px;overflow:hidden;margin-top:10px}
+  .progreso div{height:100%;background:var(--acc);width:0;transition:width .2s}
+  .hint{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.5}
+  .scroll{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right;vertical-align:middle;white-space:nowrap}
+  th{font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;background:#f9fafb}
+  td.l,th.l{text-align:left}
+  td.desc{white-space:normal;min-width:260px}
+  td.desc input{min-width:250px}
+  td input{padding:3px 5px;text-align:right;font-size:13px}
+  td input.t{text-align:left}
+  td input.cod{width:150px;text-align:left;font-family:ui-monospace,Menlo,monospace;font-size:12px}
+  td input.num{width:82px}
+  td input.dto{width:52px}
+  .badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11.5px;font-weight:700}
+  .b-ok{background:var(--okb);color:var(--ok)}.b-caro{background:var(--kob);color:var(--ko)}.b-barato{background:var(--blb);color:var(--bl)}
+  .b-sinref{background:var(--grb);color:var(--gr)}.b-rev{background:var(--amb);color:var(--am)}
+  tr.r-caro td{background:#fff5f5}tr.r-rev td{background:#fffbeb}
+  .lect{font-size:11.5px}
+  .lect.c{color:var(--bl)}.lect.a{color:var(--am);font-weight:600}
+  .resumen{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
+  .kpi{background:#f9fafb;border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-width:120px}
+  .kpi b{display:block;font-size:18px;color:var(--acc2)}
+  .kpi span{font-size:11.5px;color:var(--muted)}
+  #veredicto{padding:12px 14px;border-radius:10px;font-weight:700;font-size:15px;margin-bottom:10px}
+  .v-ok{background:var(--okb);color:#14532d;border:1px solid #86efac}
+  .v-ko{background:var(--kob);color:#7f1d1d;border:1px solid #fca5a5}
+  .v-rev{background:var(--amb);color:#78350f;border:1px solid #fcd34d}
+  .paginas{display:flex;gap:10px;overflow-x:auto;padding:6px 0}
+  .paginas img{height:520px;border:1px solid var(--line);border-radius:6px;background:#fff;cursor:zoom-in}
+  .paginas img.zoom{height:auto;width:100%;max-width:1100px;cursor:zoom-out}
+  .err{background:var(--kob);color:#7f1d1d;border-radius:8px;padding:10px 12px;margin-top:10px}
+  details summary{cursor:pointer;color:var(--acc2);font-weight:600}
+  .hist td{font-size:12px;color:#374151;background:#fafafa}
+  #informe{background:#fff;border:1px solid var(--line);border-radius:10px;padding:26px 30px}
+  #informe h1{font-size:18px;color:var(--acc2);margin:0 0 4px}
+  #informe h3{font-size:13px;color:var(--acc2);margin:16px 0 6px;text-transform:uppercase}
+  #texto-email{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;min-height:180px}
+  @media print{
+    @page{size:A4;margin:12mm}
+    body{background:#fff}
+    header,nav,.no-print,.tab:not(#tab-informe){display:none!important}
+    #tab-informe{display:block!important}
+    main{padding:0;max-width:none}
+    #informe{border:none;padding:0}
+    table{font-size:10px} th,td{padding:3px 4px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Comprobador de precios</h1>
+  <p>Comprueba los precios de las facturas de suministradores frente a ofertas y facturas anteriores</p>
+  <nav>
+    <button data-tab="doc" class="on">Comprobar / añadir</button>
+    <button data-tab="precios">Base de precios</button>
+    <button data-tab="docs">Documentos</button>
+    <button data-tab="informe">Informe</button>
+    <button data-tab="ajustes">Ajustes</button>
+  </nav>
+</header>
+<main>
+<!-- ================== DOCUMENTO ================== -->
+<div class="tab on" id="tab-doc">
+  <section class="panel">
+    <h2>1. Cargar documento</h2>
+    <div class="drop" id="drop"><b>Arrastra aquí una factura u oferta</b> (PDF o foto) o pulsa para elegirla<br>
+      <span class="hint">Los PDF con texto se leen al instante. Los escaneados y las fotos pasan por reconocimiento de texto (OCR), que tarda unos segundos por página.</span></div>
+    <div class="hint"><b>Cómo funciona:</b> carga primero las ofertas y facturas anteriores y guárdalas para crear la base de precios. Después, cada factura nueva se compara línea a línea con la oferta más reciente del artículo o, si no hay oferta, con la última factura. Todo se queda en este navegador: nada se envía a ningún servidor.</div>
+    <input type="file" id="fichero" accept=".pdf,image/*" hidden>
+    <div id="estado-lectura" class="hint"></div>
+    <div class="progreso" id="barra" hidden><div></div></div>
+    <div id="error-lectura"></div>
+  </section>
+
+  <div id="editor" hidden>
+    <section class="panel">
+      <h2>2. Datos del documento</h2>
+      <div class="grid">
+        <div><label>Tipo</label><select id="d-tipo"><option value="factura">Factura</option><option value="oferta">Oferta</option></select></div>
+        <div><label>Proveedor</label><input id="d-prov" list="lista-prov" autocomplete="off"><datalist id="lista-prov"></datalist></div>
+        <div><label>Nº documento</label><input id="d-num"></div>
+        <div><label>Fecha</label><input id="d-fecha" type="date"></div>
+        <div><label>Base imponible (opcional)</label><input id="d-base" inputmode="decimal" placeholder="para comprobar que no falta ninguna línea"></div>
+      </div>
+      <div id="aviso-dup"></div>
+    </section>
+
+    <section class="panel">
+      <h2>3. Líneas y comprobación de precios</h2>
+      <div id="veredicto"></div>
+      <div class="resumen" id="resumen"></div>
+      <div class="scroll"><table id="tabla-lineas"></table></div>
+      <div class="acciones" style="margin-top:10px">
+        <button class="mini" id="add-linea">+ Añadir línea</button>
+        <span class="hint" style="margin:0">Revisa las líneas marcadas en ámbar comparándolas con el documento (abajo). Puedes corregir cualquier valor.</span>
+      </div>
+      <details style="margin-top:12px" id="det-paginas"><summary>Ver el documento original</summary><div class="paginas" id="paginas"></div></details>
+    </section>
+
+    <div class="acciones" style="margin-bottom:20px">
+      <button class="pri" id="guardar">Guardar en la base de precios</button>
+      <button class="sec" id="ver-informe">Informe de conformidad</button>
+      <button id="descartar">Descartar</button>
+      <span id="msg-guardar" class="hint" style="margin:0"></span>
+    </div>
+  </div>
+</div>
+
+<!-- ================== BASE DE PRECIOS ================== -->
+<div class="tab" id="tab-precios">
+  <section class="panel">
+    <h2>Base de precios</h2>
+    <div class="grid">
+      <div style="grid-column:span 2"><label>Buscar (código o descripción)</label><input id="buscar" placeholder="p. ej. válvula, TCTUCO, DN:160…"></div>
+      <div><label>Proveedor</label><select id="filtro-prov"></select></div>
+    </div>
+    <div class="hint">Precio neto = precio × (1 − descuento). Pulsa en una fila para ver su historial.</div>
+    <div class="scroll" style="margin-top:10px"><table id="tabla-precios"></table></div>
+  </section>
+</div>
+
+<!-- ================== DOCUMENTOS ================== -->
+<div class="tab" id="tab-docs">
+  <section class="panel">
+    <h2>Documentos guardados</h2>
+    <div class="scroll"><table id="tabla-docs"></table></div>
+  </section>
+</div>
+
+<!-- ================== INFORME ================== -->
+<div class="tab" id="tab-informe">
+  <section class="panel no-print">
+    <h2>Informe de conformidad</h2>
+    <div class="hint" style="margin-top:0">Texto listo para pegar en el correo de respuesta, y versión imprimible / PDF.</div>
+    <textarea id="texto-email" style="margin-top:8px"></textarea>
+    <div class="acciones" style="margin-top:8px">
+      <button class="pri" id="copiar">Copiar texto</button>
+      <button id="imprimir">Imprimir / guardar PDF</button>
+      <span id="msg-copiar" class="hint" style="margin:0"></span>
+    </div>
+  </section>
+  <div id="informe"><p class="hint">Carga una factura en «Comprobar / añadir» para generar su informe.</p></div>
+</div>
+
+<!-- ================== AJUSTES ================== -->
+<div class="tab" id="tab-ajustes">
+  <section class="panel">
+    <h2>Ajustes</h2>
+    <div class="grid">
+      <div><label>Tolerancia de precio (%)</label><input id="a-tol" inputmode="decimal"></div>
+      <div style="grid-column:span 2"><label>Tu empresa (se ignora al detectar el proveedor)</label><input id="a-emp" placeholder="p. ej. CONSTR. MARIEZCURRENA"></div>
+    </div>
+    <div class="hint">Una línea es conforme si su precio neto no supera la referencia en más de la tolerancia. Referencia: la oferta más reciente del artículo; si no hay oferta, la última factura.</div>
+  </section>
+  <section class="panel">
+    <h2>Copia de seguridad</h2>
+    <div class="hint" style="margin-top:0">Los datos se guardan solo en este navegador. Haz copias de seguridad de vez en cuando y úsalas para pasar la base de precios a otro ordenador o al móvil.</div>
+    <div class="acciones" style="margin-top:10px">
+      <button class="sec" id="exportar">Descargar copia de seguridad</button>
+      <button id="importar">Restaurar copia</button>
+      <button id="csv">Exportar base de precios a Excel (CSV)</button>
+      <button class="warn" id="borrar-todo">Borrar todos los datos</button>
+      <input type="file" id="fichero-json" accept=".json" hidden>
+    </div>
+    <div id="msg-ajustes" class="hint"></div>
+  </section>
+</div>
+</main>
+
+<script type="module">
+import * as pdfjsLib from './lib/pdf.min.mjs';
+import { parseTexto, parseNum, detectarMeta, fechaISO, buscarRefs, evaluar, neto, normCodigo } from './parser.js';
+pdfjsLib.GlobalWorkerOptions.workerSrc = './lib/pdf.worker.min.mjs';
+
+// ================== Utilidades ==================
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f = (x, d = 2) => isFinite(x) ? x.toLocaleString('es-ES', {minimumFractionDigits:d, maximumFractionDigits:d}) : '—';
+const fe = x => isFinite(x) ? f(x, 2) + ' €' : '—';
+const vIn = v => isFinite(v) ? String(+(+v).toFixed(4)).replace('.', ',') : '';
+const fFecha = iso => iso ? iso.split('-').reverse().join('/') : '—';
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const ETQ = { ok:'Conforme', caro:'Más caro', barato:'Más barato', sinref:'Sin referencia' };
+
+// ================== Almacenamiento (IndexedDB) ==================
+let DB = { docs:[], ajustes:{ tol:1, empresa:'' } };
+const IDB = { db:null };
+function idbOpen() {
+  return new Promise(res => {
+    try {
+      const r = indexedDB.open('comprobador-precios', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('kv');
+      r.onsuccess = () => { IDB.db = r.result; res(true); };
+      r.onerror = () => res(false);
+    } catch (e) { res(false); }
+  });
+}
+function idbGet() {
+  return new Promise(res => {
+    if (!IDB.db) return res(null);
+    try { const q = IDB.db.transaction('kv').objectStore('kv').get('estado'); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); } catch (e) { res(null); }
+  });
+}
+function guardarDB() {
+  try { if (IDB.db) IDB.db.transaction('kv', 'readwrite').objectStore('kv').put(JSON.parse(JSON.stringify(DB)), 'estado'); } catch (e) {}
+}
+
+// ================== Lectura de documentos ==================
+let tesseract = null;
+function cargarTesseract() {
+  if (window.Tesseract) return Promise.resolve();
+  return new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+    s.onload = res; s.onerror = () => rej(new Error('No se pudo cargar el motor de OCR (¿sin conexión a internet?).'));
+    document.head.appendChild(s);
+  });
+}
+async function workerOCR(onProg) {
+  if (tesseract) return tesseract;
+  await cargarTesseract();
+  tesseract = await Tesseract.createWorker('spa', 1, { logger: m => { if (m.status === 'recognizing text') onProg(m.progress); } });
+  await tesseract.setParameters({ tessedit_pageseg_mode: '6' });
+  return tesseract;
+}
+let progCb = () => {};
+// Quita la tinta roja (anotaciones a bolígrafo) y pasa a escala de grises
+function limpiarImagen(canvas) {
+  const ctx = canvas.getContext('2d'), im = ctx.getImageData(0, 0, canvas.width, canvas.height), d = im.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i], g = d[i+1], b = d[i+2];
+    if (r > 120 && r - g > 45 && r - b > 45) { d[i] = d[i+1] = d[i+2] = 255; continue; }
+    const y = 0.299*r + 0.587*g + 0.114*b; d[i] = d[i+1] = d[i+2] = y;
+  }
+  ctx.putImageData(im, 0, 0);
+}
+async function ocrCanvas(canvas, etiqueta) {
+  const w = await workerOCR(p => progCb(etiqueta, p));
+  limpiarImagen(canvas);
+  const { data } = await w.recognize(canvas);
+  return data.text;
+}
+function lineasDeTexto(items) {
+  const filas = [];
+  items.filter(it => it.str && it.str.trim()).forEach(it => {
+    const y = it.transform[5], x = it.transform[4];
+    let fila = filas.find(r => Math.abs(r.y - y) < 3);
+    if (!fila) { fila = { y, items:[] }; filas.push(fila); }
+    fila.items.push({ x, s:it.str });
+  });
+  return filas.sort((a, b) => b.y - a.y).map(r => r.items.sort((a, b) => a.x - b.x).map(i => i.s.trim()).join(' ')).join('\n');
+}
+async function leerFichero(file) {
+  const paginas = []; let texto = '', ocr = false;
+  if (/\.pdf$/i.test(file.name) || file.type === 'application/pdf') {
+    const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+    const textos = [];
+    for (let p = 1; p <= pdf.numPages; p++) { const pg = await pdf.getPage(p); textos.push(lineasDeTexto((await pg.getTextContent()).items)); }
+    const conTexto = textos.join('').replace(/\s/g, '').length > 80;
+    for (let p = 1; p <= pdf.numPages; p++) {
+      const pg = await pdf.getPage(p);
+      const vp = pg.getViewport({ scale: conTexto ? 1.4 : 3.5 });
+      const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
+      await pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+      paginas.push(c.toDataURL('image/jpeg', 0.75));
+      if (conTexto) texto += textos[p - 1] + '\n';
+      else { ocr = true; texto += await ocrCanvas(c, `Leyendo página ${p} de ${pdf.numPages}`) + '\n'; }
+    }
+  } else {
+    const img = await createImageBitmap(file);
+    const k = Math.max(1, 2400 / Math.max(img.width, img.height));
+    const c = document.createElement('canvas'); c.width = img.width * k; c.height = img.height * k;
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    paginas.push(c.toDataURL('image/jpeg', 0.75));
+    ocr = true; texto = await ocrCanvas(c, 'Leyendo imagen');
+  }
+  return { texto, paginas, ocr };
+}
+
+// ================== Documento en edición ==================
+let ACT = null;   // {id?, tipo, proveedor, numero, fecha, base, lineas, paginas, guardadoId}
+function proveedores() { return [...new Set(DB.docs.map(d => d.proveedor).filter(Boolean))].sort(); }
+function detectarProveedor(texto) {
+  const T = texto.toUpperCase();
+  const conocido = proveedores().find(p => T.includes(p.toUpperCase().replace(/[.,]?\s*S\.?L\.?U?\.?$|[.,]?\s*S\.?A\.?$/, '').trim()));
+  if (conocido) return conocido;
+  const emp = (DB.ajustes.empresa || '').toUpperCase().trim();
+  const claves = emp.split(/[^A-ZÁÉÍÓÚÑ0-9]+/).filter(w => w.length >= 5);
+  const re = /((?:[A-ZÁÉÍÓÚÑ0-9&'.-]+[ ,]+){1,4}?)S\.\s?([LA])\.(U\.)?/g; let m;
+  while ((m = re.exec(T))) {
+    // Palabras antes de «S.L.»: nos quedamos con el sufijo más largo cuya primera palabra aparece en otra parte del texto
+    const STOP = /^(OFERTA|ACEPTACI[OÓ]N|FACTURA|VENTA|PEDIDOS?|PORTES|PAGADOS|CLIENTE|ATT\.?|ORIGINAL|TOTAL|EUR|€)$/;
+    const pal = m[1].replace(/,\s*$/, '').trim().split(/\s+/).slice(-4).filter(w => !STOP.test(w));
+    if (!pal.length) continue;
+    if (claves.some(w => pal.join(' ').includes(w))) continue;
+    for (let k = pal.length; k >= 1; k--) {
+      const suf = pal.slice(-k), w0 = suf[0].replace(/[^A-ZÁÉÍÓÚÑ0-9]/g, '');
+      if (w0.length >= 3 && T.split(w0).length - 1 >= 2) return suf.join(' ').replace(/,$/, '') + ' S.' + m[2] + '.' + (m[3] || '');
+    }
+    return pal.slice(-1).join(' ') + ' S.' + m[2] + '.';
+  }
+  return '';
+}
+async function procesar(file) {
+  $('error-lectura').innerHTML = ''; $('barra').hidden = false; $('barra').firstElementChild.style.width = '0';
+  $('estado-lectura').textContent = `Leyendo «${file.name}»…`;
+  progCb = (et, p) => { $('estado-lectura').textContent = `${et}… ${Math.round(p*100)} %`; $('barra').firstElementChild.style.width = Math.round(p*100) + '%'; };
+  try {
+    const r = await leerFichero(file);
+    window.__ultimoTexto = r.texto;
+    const meta = detectarMeta(r.texto), lineas = parseTexto(r.texto);
+    ACT = { tipo:meta.tipo, proveedor:detectarProveedor(r.texto), numero:meta.numero, fecha:fechaISO(meta.fecha),
+            base: isFinite(meta.base) ? meta.base : null, lineas, paginas:r.paginas, guardadoId:null, nombre:file.name };
+    $('estado-lectura').textContent = `«${file.name}»: ${lineas.length} líneas leídas${r.ocr ? ' con OCR' : ''}. ${lineas.filter(l => !l.ok).length ? 'Revisa las marcadas en ámbar.' : ''}`;
+    if (!lineas.length) $('error-lectura').innerHTML = '<div class="err">No se ha reconocido ninguna línea con código, cantidad, precio e importe. Puedes añadirlas a mano con «+ Añadir línea».</div>';
+    abrirEditor();
+  } catch (e) {
+    $('estado-lectura').textContent = '';
+    $('error-lectura').innerHTML = `<div class="err">No se ha podido leer el documento: ${esc(e.message || e)}</div>`;
+  } finally { $('barra').hidden = true; }
+}
+function abrirEditor() {
+  $('editor').hidden = false;
+  $('d-tipo').value = ACT.tipo; $('d-prov').value = ACT.proveedor; $('d-num').value = ACT.numero || '';
+  $('d-fecha').value = ACT.fecha || ''; $('d-base').value = ACT.base != null ? vIn(ACT.base) : '';
+  $('paginas').innerHTML = (ACT.paginas || []).map(src => `<img src="${src}" alt="página">`).join('') || '<span class="hint">Documento sin imagen (guardado anteriormente).</span>';
+  $('msg-guardar').textContent = '';
+  pintarLineas();
+}
+function evaluarLineas() {
+  const tol = parseNum(DB.ajustes.tol) || 0;
+  return ACT.lineas.map(l => {
+    if (ACT.tipo !== 'factura') return { l, ev:null };
+    const refs = buscarRefs(l, ACT.proveedor, DB.docs, ACT.guardadoId);
+    return { l, ev: evaluar(l, refs, tol) };
+  });
+}
+function pintarLineas() {
+  const esFac = ACT.tipo === 'factura', R = evaluarLineas();
+  let h = `<thead><tr><th class="l">Código</th><th class="l">Descripción</th><th>Cantidad</th><th>Precio</th><th>Dto %</th><th>Importe</th><th>Neto</th>
+    ${esFac ? '<th class="l">Referencia</th><th>Neto ref.</th><th>Dif.</th><th>Estado</th>' : ''}<th></th></tr></thead><tbody>`;
+  R.forEach(({ l, ev }, i) => {
+    const rev = !l.ok || (ev && !ev.calcOk);
+    const cls = rev ? 'r-rev' : (ev && ev.estado === 'caro' ? 'r-caro' : '');
+    const lect = !l.ok ? `<div class="lect a">⚠ ${esc(l.aviso)}</div>` : (l.corregido ? `<div class="lect c">✎ ${esc(l.corregido)}</div>` : '');
+    h += `<tr class="${cls}" data-i="${i}">
+      <td class="l"><input class="cod" data-k="codigo" value="${esc(l.codigo)}"></td>
+      <td class="desc"><input class="t" data-k="descripcion" value="${esc(l.descripcion)}">${lect}</td>
+      <td><input class="num" data-k="cantidad" value="${vIn(l.cantidad)}" inputmode="decimal"></td>
+      <td><input class="num" data-k="precio" value="${vIn(l.precio)}" inputmode="decimal"></td>
+      <td><input class="dto" data-k="dto" value="${vIn(l.dto)}" inputmode="decimal"></td>
+      <td><input class="num" data-k="importe" value="${vIn(l.importe)}" inputmode="decimal"></td>
+      <td>${f(neto(l), 3)}</td>`;
+    if (esFac) {
+      if (!ev.ref) h += `<td class="l"><span class="hint">—</span></td><td>—</td><td>—</td>`;
+      else {
+        const r = ev.ref, nDocs = new Set(ev.facturas.map(x => x.docId)).size;
+        const extra = nDocs > 1 && ev.max - ev.min > 0.0005 ? `<br>${nDocs} facturas: ${f(ev.min,3)}–${f(ev.max,3)}` : (nDocs > 1 ? `<br>mismo precio en ${nDocs} facturas` : '');
+        h += `<td class="l" style="white-space:normal;min-width:150px"><span class="lect">${r.tipoDoc === 'oferta' ? '<b>Oferta</b>' : 'Fra.'} ${esc(r.numero || '')} · ${fFecha(r.fecha)}${r.match !== 'código' ? `<br><span style="color:var(--am)">coincide por ${esc(r.match)}</span>` : ''}${extra}</span></td>
+              <td>${f(r.neto, 3)}</td><td>${isFinite(ev.dif) ? (ev.dif > 0 ? '+' : '') + f(ev.dif, 1) + ' %' : '—'}</td>`;
+      }
+      h += `<td>${rev ? '<span class="badge b-rev">Revisar</span> ' : ''}<span class="badge b-${ev.estado}">${ETQ[ev.estado]}</span></td>`;
+    }
+    h += `<td><button class="mini warn" data-del="${i}" title="Eliminar línea">✕</button></td></tr>`;
+  });
+  $('tabla-lineas').innerHTML = h + '</tbody>';
+  pintarResumen(R);
+  pintarInforme(R);
+  avisoDuplicado();
+}
+function resumenDe(R) {
+  const suma = ACT.lineas.reduce((s, l) => s + (l.importe || 0), 0);
+  const c = k => R.filter(x => x.ev && x.ev.estado === k);
+  const rev = R.filter(x => !x.l.ok || (x.ev && !x.ev.calcOk));
+  const base = parseNum($('d-base').value);
+  const faltan = isFinite(base) && Math.abs(base - suma) > 0.05;
+  let v = 'ok';
+  if (c('caro').length) v = 'ko'; else if (c('sinref').length || rev.length || faltan) v = 'rev';
+  return { suma, base, faltan, ok:c('ok'), caro:c('caro'), barato:c('barato'), sinref:c('sinref'), rev, v };
+}
+function pintarResumen(R) {
+  const S = resumenDe(R), esFac = ACT.tipo === 'factura';
+  $('veredicto').className = esFac ? 'v-' + S.v : '';
+  $('veredicto').textContent = !esFac ? '' : S.v === 'ok' ? '✔ CONFORME: todos los precios coinciden con las referencias'
+    : S.v === 'ko' ? `✘ NO CONFORME: ${S.caro.length} línea(s) con precio superior a la referencia`
+    : '⚠ PENDIENTE DE REVISAR: hay líneas sin referencia o por comprobar';
+  $('veredicto').hidden = !esFac;
+  let h = `<div class="kpi"><b>${ACT.lineas.length}</b><span>líneas</span></div>
+    <div class="kpi"><b>${fe(S.suma)}</b><span>suma de importes${isFinite(S.base) ? (S.faltan ? ` · <b style="display:inline;font-size:12px;color:var(--ko)">≠ base ${fe(S.base)}</b>` : ' · = base imponible ✓') : ''}</span></div>`;
+  if (esFac) h += `<div class="kpi"><b style="color:var(--ok)">${S.ok.length}</b><span>conformes</span></div>
+    <div class="kpi"><b style="color:var(--ko)">${S.caro.length}</b><span>más caras</span></div>
+    <div class="kpi"><b style="color:var(--bl)">${S.barato.length}</b><span>más baratas</span></div>
+    <div class="kpi"><b style="color:var(--gr)">${S.sinref.length}</b><span>sin referencia</span></div>`;
+  h += `<div class="kpi"><b style="color:var(--am)">${S.rev.length}</b><span>por revisar (lectura)</span></div>`;
+  $('resumen').innerHTML = h;
+}
+function avisoDuplicado() {
+  const prov = $('d-prov').value.trim(), num = $('d-num').value.trim();
+  const dup = DB.docs.find(d => d.id !== ACT.guardadoId && d.proveedor === prov && d.numero === num && num);
+  $('aviso-dup').innerHTML = dup ? `<div class="err" style="background:var(--amb);color:#78350f">Ya hay un documento guardado de ${esc(prov)} con el nº ${esc(num)}. Si guardas, se sustituirá.</div>` : '';
+  return dup;
+}
+// Eventos del editor
+['d-tipo','d-prov','d-num','d-fecha','d-base'].forEach(id => $(id).addEventListener('change', () => {
+  ACT.tipo = $('d-tipo').value; ACT.proveedor = $('d-prov').value.trim(); ACT.numero = $('d-num').value.trim();
+  ACT.fecha = $('d-fecha').value; ACT.base = parseNum($('d-base').value); pintarLineas();
+}));
+$('tabla-lineas').addEventListener('change', e => {
+  const t = e.target, tr = t.closest('tr'); if (!tr || !t.dataset.k) return;
+  const l = ACT.lineas[+tr.dataset.i], k = t.dataset.k;
+  l[k] = (k === 'codigo' || k === 'descripcion') ? t.value.trim() : parseNum(t.value);
+  if (k === 'codigo') l.codigo = l.codigo.toUpperCase();
+  const n = neto(l); l.ok = !(l.importe > 0) || Math.abs(l.cantidad * n - l.importe) <= Math.max(0.02, l.importe * 0.005);
+  l.aviso = l.ok ? '' : 'no cuadra cantidad × precio × (1 − dto) con el importe: revisar'; l.corregido = l.ok ? (l.corregido ? 'corregido a mano' : '') : '';
+  pintarLineas();
+});
+$('tabla-lineas').addEventListener('click', e => {
+  const b = e.target.closest('[data-del]'); if (!b) return;
+  ACT.lineas.splice(+b.dataset.del, 1); pintarLineas();
+});
+$('add-linea').onclick = () => { ACT.lineas.push({ codigo:'', descripcion:'', cantidad:1, precio:0, dto:0, importe:0, ok:true, corregido:'', aviso:'' }); pintarLineas(); };
+$('paginas').addEventListener('click', e => { if (e.target.tagName === 'IMG') e.target.classList.toggle('zoom'); });
+$('guardar').onclick = () => {
+  ACT.proveedor = $('d-prov').value.trim(); ACT.numero = $('d-num').value.trim(); ACT.fecha = $('d-fecha').value; ACT.tipo = $('d-tipo').value;
+  if (!ACT.proveedor) { $('msg-guardar').innerHTML = '<span style="color:var(--ko)">Indica el proveedor antes de guardar.</span>'; return; }
+  const dup = avisoDuplicado();
+  if (dup) DB.docs = DB.docs.filter(d => d !== dup);
+  const doc = { id: ACT.guardadoId || uid(), tipo:ACT.tipo, proveedor:ACT.proveedor, numero:ACT.numero, fecha:ACT.fecha,
+    base: isFinite(ACT.base) ? ACT.base : null, nombre:ACT.nombre || '', creado:new Date().toISOString(),
+    lineas: ACT.lineas.map(l => ({ codigo:l.codigo, descripcion:l.descripcion, cantidad:l.cantidad, precio:l.precio, dto:l.dto||0, importe:l.importe })) };
+  DB.docs = DB.docs.filter(d => d.id !== doc.id); DB.docs.push(doc); ACT.guardadoId = doc.id;
+  guardarDB(); refrescarListas(); pintarLineas();
+  $('msg-guardar').innerHTML = `<span style="color:var(--ok)">✔ Guardado. La base de precios tiene ahora ${DB.docs.length} documento(s).</span>`;
+};
+$('descartar').onclick = () => { ACT = null; $('editor').hidden = true; $('estado-lectura').textContent = ''; };
+$('ver-informe').onclick = () => irA('informe');
+
+// ================== Informe de conformidad ==================
+function pintarInforme(R) {
+  if (!ACT || ACT.tipo !== 'factura') { $('informe').innerHTML = '<p class="hint">El informe de conformidad se genera para facturas.</p>'; $('texto-email').value = ''; return; }
+  const S = resumenDe(R);
+  const tit = { ok:'CONFORME', ko:'NO CONFORME', rev:'CONFORME CON OBSERVACIONES (pendiente de revisar)' }[S.v];
+  const linea = x => `${x.l.codigo} ${x.l.descripcion}`.trim();
+  const ref = x => x.ev.ref ? `${x.ev.ref.tipoDoc === 'oferta' ? 'oferta' : 'factura'} ${x.ev.ref.numero || ''} (${fFecha(x.ev.ref.fecha)})` : '';
+  let t = `Factura ${ACT.numero || '(sin nº)'} de ${ACT.proveedor || '(proveedor)'} · ${fFecha(ACT.fecha)}\nImporte de las líneas: ${fe(S.suma)}\n\nRESULTADO: ${tit}\n`;
+  if (S.caro.length) { t += `\nPrecios superiores a la referencia:\n`; S.caro.forEach(x => t += ` - ${linea(x)}: facturado ${f(x.ev.n,3)} €/ud, referencia ${f(x.ev.ref.neto,3)} €/ud en ${ref(x)} (+${f(x.ev.dif,1)} %). Diferencia total: ${fe((x.ev.n - x.ev.ref.neto) * x.l.cantidad)}\n`); }
+  if (S.barato.length) { t += `\nPrecios inferiores a la referencia:\n`; S.barato.forEach(x => t += ` - ${linea(x)}: facturado ${f(x.ev.n,3)} €/ud, referencia ${f(x.ev.ref.neto,3)} €/ud (${f(x.ev.dif,1)} %)\n`); }
+  if (S.sinref.length) { t += `\nSin precio de referencia (primera vez que se compran):\n`; S.sinref.forEach(x => t += ` - ${linea(x)}: ${f(x.ev.n,3)} €/ud\n`); }
+  if (S.rev.length) { t += `\nLíneas a comprobar en el documento (lectura dudosa o importe que no cuadra):\n`; S.rev.forEach(x => t += ` - ${linea(x)}\n`); }
+  if (S.faltan) t += `\nAtención: la suma de líneas (${fe(S.suma)}) no coincide con la base imponible (${fe(S.base)}).\n`;
+  t += `\nLíneas conformes con oferta o precios anteriores: ${S.ok.length} de ${ACT.lineas.length}.\n`;
+  $('texto-email').value = t;
+
+  $('informe').innerHTML = `<h1>Informe de conformidad de precios</h1>
+    <div class="hint" style="margin:0 0 10px">${esc(ACT.proveedor)} · Factura ${esc(ACT.numero || '')} · ${fFecha(ACT.fecha)} · Generado el ${new Date().toLocaleDateString('es-ES')}</div>
+    <div id="veredicto" class="v-${S.v}" style="display:block">${tit}</div>
+    <div class="resumen">
+      <div class="kpi"><b>${fe(S.suma)}</b><span>importe de las líneas</span></div>
+      <div class="kpi"><b style="color:var(--ok)">${S.ok.length}</b><span>conformes</span></div>
+      <div class="kpi"><b style="color:var(--ko)">${S.caro.length}</b><span>más caras</span></div>
+      <div class="kpi"><b style="color:var(--gr)">${S.sinref.length}</b><span>sin referencia</span></div>
+    </div>
+    <h3>Detalle por línea</h3>
+    <table><thead><tr><th class="l">Código</th><th class="l">Descripción</th><th>Cant.</th><th>Neto fact.</th><th class="l">Referencia</th><th>Neto ref.</th><th>Dif.</th><th>Estado</th></tr></thead><tbody>
+    ${R.map(x => `<tr><td class="l">${esc(x.l.codigo)}</td><td class="l desc">${esc(x.l.descripcion)}</td><td>${f(x.l.cantidad,2)}</td><td>${f(x.ev.n,3)}</td>
+      <td class="l">${x.ev.ref ? esc(ref(x)) : '—'}</td><td>${x.ev.ref ? f(x.ev.ref.neto,3) : '—'}</td>
+      <td>${isFinite(x.ev.dif) && x.ev.ref ? (x.ev.dif > 0 ? '+' : '') + f(x.ev.dif,1) + ' %' : '—'}</td>
+      <td><span class="badge b-${x.ev.estado}">${ETQ[x.ev.estado]}</span></td></tr>`).join('')}
+    </tbody></table>
+    <p class="hint">Criterio: precio neto = precio × (1 − dto). Referencia: oferta más reciente del artículo o, si no hay, última factura. Tolerancia: ${f(parseNum(DB.ajustes.tol) || 0, 1)} %.</p>`;
+}
+$('copiar').onclick = async () => {
+  try { await navigator.clipboard.writeText($('texto-email').value); $('msg-copiar').textContent = '✔ Copiado'; }
+  catch (e) { $('texto-email').select(); $('msg-copiar').textContent = 'Selecciona el texto y cópialo con Ctrl+C'; }
+};
+$('imprimir').onclick = () => window.print();
+
+// ================== Base de precios ==================
+function articulos() {
+  const map = new Map();
+  for (const d of DB.docs) for (const l of d.lineas) {
+    const key = d.proveedor + '|' + (normCodigo(l.codigo) || l.descripcion.toUpperCase());
+    if (!map.has(key)) map.set(key, { proveedor:d.proveedor, codigo:l.codigo, descripcion:l.descripcion, hist:[] });
+    map.get(key).hist.push({ tipo:d.tipo, numero:d.numero, fecha:d.fecha, neto:neto(l), precio:l.precio, dto:l.dto, cantidad:l.cantidad });
+  }
+  return [...map.values()].map(a => {
+    a.hist.sort((x, y) => (y.fecha || '').localeCompare(x.fecha || ''));
+    const of = a.hist.find(h => h.tipo === 'oferta'), fa = a.hist.filter(h => h.tipo === 'factura');
+    return { ...a, oferta:of, ultFac:fa[0], min: fa.length ? Math.min(...fa.map(h => h.neto)) : null, max: fa.length ? Math.max(...fa.map(h => h.neto)) : null, nFac:new Set(fa.map(h => h.numero + h.fecha)).size };
+  });
+}
+let abierto = null;
+function pintarPrecios() {
+  const q = $('buscar').value.trim().toUpperCase(), pv = $('filtro-prov').value;
+  const A = articulos().filter(a => (!pv || a.proveedor === pv) && (!q || (a.codigo + ' ' + a.descripcion).toUpperCase().includes(q)))
+    .sort((a, b) => a.proveedor.localeCompare(b.proveedor) || a.descripcion.localeCompare(b.descripcion));
+  if (!A.length) { $('tabla-precios').innerHTML = `<tr><td class="l hint">${DB.docs.length ? 'Sin resultados.' : 'Todavía no hay documentos guardados. Empieza cargando ofertas y facturas anteriores en «Comprobar / añadir».'}</td></tr>`; return; }
+  let h = `<thead><tr><th class="l">Proveedor</th><th class="l">Código</th><th class="l">Descripción</th><th>Oferta</th><th>Última factura</th><th>Mín.</th><th>Máx.</th><th>Nº fact.</th></tr></thead><tbody>`;
+  A.forEach((a, i) => {
+    const k = a.proveedor + a.codigo + a.descripcion;
+    h += `<tr data-k="${esc(k)}" style="cursor:pointer"><td class="l">${esc(a.proveedor)}</td><td class="l">${esc(a.codigo)}</td><td class="l desc">${esc(a.descripcion)}</td>
+      <td>${a.oferta ? f(a.oferta.neto,3) + `<br><span class="lect">${esc(a.oferta.numero || '')} · ${fFecha(a.oferta.fecha)}</span>` : '—'}</td>
+      <td>${a.ultFac ? f(a.ultFac.neto,3) + `<br><span class="lect">${fFecha(a.ultFac.fecha)}</span>` : '—'}</td>
+      <td>${a.min != null ? f(a.min,3) : '—'}</td><td>${a.max != null ? f(a.max,3) : '—'}</td><td>${a.nFac}</td></tr>`;
+    if (abierto === k) h += a.hist.map(x => `<tr class="hist"><td></td><td class="l">${x.tipo === 'oferta' ? 'Oferta' : 'Factura'}</td><td class="l">${esc(x.numero || '')} · ${fFecha(x.fecha)}</td>
+      <td colspan="5" class="l">${f(x.cantidad,2)} ud × ${f(x.precio,3)} €${x.dto ? ` − ${f(x.dto,0)} %` : ''} → neto <b>${f(x.neto,3)} €</b></td></tr>`).join('');
+  });
+  $('tabla-precios').innerHTML = h + '</tbody>';
+}
+$('tabla-precios').addEventListener('click', e => { const tr = e.target.closest('tr[data-k]'); if (!tr) return; abierto = abierto === tr.dataset.k ? null : tr.dataset.k; pintarPrecios(); });
+$('buscar').addEventListener('input', pintarPrecios);
+$('filtro-prov').addEventListener('change', pintarPrecios);
+
+// ================== Documentos ==================
+let confirmar = null;
+function pintarDocs() {
+  const D = [...DB.docs].sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''));
+  if (!D.length) { $('tabla-docs').innerHTML = '<tr><td class="l hint">No hay documentos guardados.</td></tr>'; return; }
+  $('tabla-docs').innerHTML = `<thead><tr><th class="l">Tipo</th><th class="l">Proveedor</th><th class="l">Nº</th><th>Fecha</th><th>Líneas</th><th>Importe</th><th></th></tr></thead><tbody>` +
+    D.map(d => `<tr><td class="l">${d.tipo === 'oferta' ? 'Oferta' : 'Factura'}</td><td class="l">${esc(d.proveedor)}</td><td class="l">${esc(d.numero || '')}</td><td>${fFecha(d.fecha)}</td>
+      <td>${d.lineas.length}</td><td>${fe(d.lineas.reduce((s, l) => s + (l.importe || 0), 0))}</td>
+      <td><button class="mini" data-ver="${d.id}">Ver / editar</button> <button class="mini warn" data-borrar="${d.id}">${confirmar === d.id ? '¿Seguro?' : 'Eliminar'}</button></td></tr>`).join('') + '</tbody>';
+}
+$('tabla-docs').addEventListener('click', e => {
+  const v = e.target.closest('[data-ver]'), b = e.target.closest('[data-borrar]');
+  if (v) {
+    const d = DB.docs.find(x => x.id === v.dataset.ver);
+    ACT = { ...JSON.parse(JSON.stringify(d)), paginas:[], guardadoId:d.id, lineas:d.lineas.map(l => ({ ...l, ok:true, corregido:'', aviso:'' })) };
+    abrirEditor(); irA('doc');
+  }
+  if (b) {
+    if (confirmar !== b.dataset.borrar) { confirmar = b.dataset.borrar; pintarDocs(); setTimeout(() => { confirmar = null; pintarDocs(); }, 3000); return; }
+    DB.docs = DB.docs.filter(x => x.id !== b.dataset.borrar); confirmar = null; guardarDB(); refrescarListas();
+  }
+});
+
+// ================== Ajustes ==================
+$('a-tol').addEventListener('change', e => { DB.ajustes.tol = parseNum(e.target.value) || 0; guardarDB(); if (ACT) pintarLineas(); });
+$('a-emp').addEventListener('change', e => { DB.ajustes.empresa = e.target.value.trim(); guardarDB(); });
+function descargar(txt, nombre, tipo) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type:tipo })); a.download = nombre;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+const hoy = () => new Date().toISOString().slice(0, 10);
+$('exportar').onclick = () => descargar(JSON.stringify(DB, null, 1), `comprobador-precios_copia_${hoy()}.json`, 'application/json');
+$('importar').onclick = () => $('fichero-json').click();
+$('fichero-json').addEventListener('change', e => {
+  const fl = e.target.files[0]; if (!fl) return; const r = new FileReader();
+  r.onload = () => { try { const d = JSON.parse(r.result); if (!Array.isArray(d.docs)) throw 0;
+      DB = { docs:d.docs, ajustes:Object.assign({ tol:1, empresa:'' }, d.ajustes) }; guardarDB(); refrescarListas(); $('msg-ajustes').textContent = `✔ Copia restaurada: ${DB.docs.length} documentos.`; }
+    catch (err) { $('msg-ajustes').textContent = 'El archivo no es una copia válida.'; } };
+  r.readAsText(fl); e.target.value = '';
+});
+$('csv').onclick = () => {
+  const n = (x, d = 3) => isFinite(x) ? x.toFixed(d).replace('.', ',') : '';
+  const q = s => `"${String(s ?? '').replace(/"/g, '""')}"`;
+  const L = ['Proveedor;Código;Descripción;Tipo;Nº documento;Fecha;Cantidad;Precio;Dto %;Neto'];
+  for (const d of DB.docs) for (const l of d.lineas) L.push([q(d.proveedor), q(l.codigo), q(l.descripcion), d.tipo, q(d.numero), fFecha(d.fecha), n(l.cantidad,2), n(l.precio), n(l.dto||0,0), n(neto(l))].join(';'));
+  descargar('﻿' + L.join('\r\n'), `base_precios_${hoy()}.csv`, 'text/csv;charset=utf-8');
+};
+let confTodo = false;
+$('borrar-todo').onclick = () => {
+  if (!confTodo) { confTodo = true; $('borrar-todo').textContent = '¿Seguro? Pulsa otra vez'; setTimeout(() => { confTodo = false; $('borrar-todo').textContent = 'Borrar todos los datos'; }, 3000); return; }
+  DB.docs = []; guardarDB(); refrescarListas(); confTodo = false; $('borrar-todo').textContent = 'Borrar todos los datos'; $('msg-ajustes').textContent = 'Datos borrados.';
+};
+
+// ================== General ==================
+function refrescarListas() {
+  const P = proveedores();
+  $('lista-prov').innerHTML = P.map(p => `<option value="${esc(p)}">`).join('');
+  const sel = $('filtro-prov').value;
+  $('filtro-prov').innerHTML = '<option value="">Todos</option>' + P.map(p => `<option${p === sel ? ' selected' : ''}>${esc(p)}</option>`).join('');
+  pintarPrecios(); pintarDocs();
+}
+function irA(tab) {
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.id === 'tab-' + tab));
+  window.scrollTo(0, 0);
+}
+document.querySelector('nav').addEventListener('click', e => { const b = e.target.closest('button'); if (b) irA(b.dataset.tab); });
+const drop = $('drop');
+drop.onclick = () => $('fichero').click();
+$('fichero').addEventListener('change', e => { if (e.target.files[0]) procesar(e.target.files[0]); e.target.value = ''; });
+drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); if (e.dataTransfer.files[0]) procesar(e.dataTransfer.files[0]); });
+
+(async () => {
+  await idbOpen();
+  const g = await idbGet();
+  if (g && Array.isArray(g.docs)) DB = { docs:g.docs, ajustes:Object.assign({ tol:1, empresa:'' }, g.ajustes) };
+  $('a-tol').value = vIn(DB.ajustes.tol); $('a-emp').value = DB.ajustes.empresa || '';
+  refrescarListas();
+})();
+// Para pruebas
+window.__app = { procesar, get DB() { return DB; }, get ACT() { return ACT; } };
+</script>
+</body>
+</html>
