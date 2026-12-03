@@ -22,7 +22,8 @@ export function normCodigo(c) {
   return String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1').replace(/S/g, '5').replace(/B/g, '8');
 }
 function esCodigo(tok) {
-  const t = tok.replace(/@/g, '9').replace(/§/g, '5').replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g, '');
+  const seg = tok.replace(/@/g, '9').replace(/§/g, '5').split(/[^A-Za-z0-9\-\/.]+/).sort((a, b) => b.length - a.length)[0] || '';
+  const t = seg.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g, '');
   if (t.length < 5 || t.length > 22) return null;
   if (!/^[A-Za-z0-9\-\/.]+$/.test(t)) return null;
   const letras = (t.match(/[A-Za-z]/g) || []).length, digitos = (t.match(/\d/g) || []).length;
@@ -122,7 +123,14 @@ export function parseLinea(linea) {
     const qFix = nt > 0 ? Math.round(imp.v / nt * 100) / 100 : NaN;
     const qExacta = nt > 0 && Math.abs(imp.v / nt - qFix) <= Math.max(0.005, qFix * 0.002);
     const calc = Math.round(qt.v * nt * 100) / 100;
-    if (qExacta && qFix > 0 && !isFinite(qt.v)) {
+    // ¿Descuento mal leído o no leído? Probar descuentos habituales con la cantidad leída
+    const DTOS = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 100];
+    const dOk = isFinite(qt.v) ? DTOS.find(dd => Math.abs(qt.v * pr.v * (1 - dd / 100) - imp.v) <= tol(imp.v)) : undefined;
+    if (dOk !== undefined) {
+      corregido = ints.length ? `descuento leído ${fmt(d)} → ${fmt(dOk)}` : `descuento no leído; deducido ${fmt(dOk)} %`; mejor.d = dOk;
+      const q2 = Math.trunc(qt.v * 100) / 100;
+      if (q2 !== qt.v && Math.abs(q2 * pr.v * (1 - dOk / 100) - imp.v) <= tol(imp.v)) mejor.qt = { ...qt, v: q2 };
+    } else if (qExacta && qFix > 0 && !isFinite(qt.v)) {
       corregido = `cantidad no leída; deducida del importe: ${fmt(qFix)}`; mejor.qt = { ...qt, v: qFix };
     } else if (qExacta && qFix > 0 && parecidoOCR(qt.v, qFix)) {
       corregido = `cantidad leída ${fmt(qt.v)} → ${fmt(qFix)}`; mejor.qt = { ...qt, v: qFix };

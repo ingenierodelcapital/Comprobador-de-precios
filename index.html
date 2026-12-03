@@ -295,7 +295,7 @@ function lineasDeTexto(items) {
 async function leerFichero(file) {
   const paginas = []; let texto = '', ocr = false;
   if (/\.pdf$/i.test(file.name) || file.type === 'application/pdf') {
-    const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+    const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer(), wasmUrl: new URL('./lib/wasm/', location.href).href }).promise;
     const textos = [];
     for (let p = 1; p <= pdf.numPages; p++) { const pg = await pdf.getPage(p); textos.push(lineasDeTexto((await pg.getTextContent()).items)); }
     const conTexto = textos.join('').replace(/\s/g, '').length > 80;
