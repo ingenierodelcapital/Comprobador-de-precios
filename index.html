@@ -133,6 +133,10 @@
         <span class="hint" style="margin:0">Revisa las líneas marcadas en ámbar comparándolas con el documento (abajo). Puedes corregir cualquier valor.</span>
       </div>
       <details style="margin-top:12px" id="det-paginas"><summary>Ver el documento original</summary><div class="paginas" id="paginas"></div></details>
+      <details style="margin-top:8px"><summary>Ver el texto leído</summary>
+        <div class="hint">Es el texto tal y como lo ha reconocido el programa. Si falta alguna línea, cópialo para analizar el formato.</div>
+        <textarea id="texto-leido" rows="12" readonly style="font-family:ui-monospace,Menlo,monospace;font-size:12px;margin-top:6px"></textarea>
+        <button class="mini" id="copiar-texto" style="margin-top:6px">Copiar texto leído</button></details>
     </section>
 
     <div class="acciones" style="margin-bottom:20px">
@@ -348,9 +352,9 @@ async function procesar(file) {
     window.__ultimoTexto = r.texto;
     const meta = detectarMeta(r.texto), lineas = parseTexto(r.texto);
     ACT = { tipo:meta.tipo, proveedor:detectarProveedor(r.texto), numero:meta.numero, fecha:fechaISO(meta.fecha),
-            base: isFinite(meta.base) ? meta.base : null, lineas, paginas:r.paginas, guardadoId:null, nombre:file.name };
+            base: isFinite(meta.base) ? meta.base : null, lineas, paginas:r.paginas, guardadoId:null, nombre:file.name, texto:r.texto };
     $('estado-lectura').textContent = `«${file.name}»: ${lineas.length} líneas leídas${r.ocr ? ' con OCR' : ''}. ${lineas.filter(l => !l.ok).length ? 'Revisa las marcadas en ámbar.' : ''}`;
-    if (!lineas.length) $('error-lectura').innerHTML = '<div class="err">No se ha reconocido ninguna línea con código, cantidad, precio e importe. Puedes añadirlas a mano con «+ Añadir línea».</div>';
+    if (!lineas.length) $('error-lectura').innerHTML = '<div class="err">No se ha reconocido ninguna línea con cantidad, precio e importe. Abre «Ver el texto leído» (abajo) para ver qué ha entendido el programa, o añade las líneas a mano con «+ Añadir línea».</div>';
     abrirEditor();
   } catch (e) {
     $('estado-lectura').textContent = '';
@@ -457,6 +461,7 @@ $('tabla-lineas').addEventListener('click', e => {
   ACT.lineas.splice(+b.dataset.del, 1); pintarLineas();
 });
 $('add-linea').onclick = () => { ACT.lineas.push({ codigo:'', descripcion:'', cantidad:1, precio:0, dto:0, importe:0, ok:true, corregido:'', aviso:'' }); pintarLineas(); };
+$('copiar-texto').onclick = async () => { try { await navigator.clipboard.writeText($('texto-leido').value); $('copiar-texto').textContent = '✔ Copiado'; } catch (e) { $('texto-leido').select(); } };
 $('paginas').addEventListener('click', e => { if (e.target.tagName === 'IMG') e.target.classList.toggle('zoom'); });
 $('guardar').onclick = () => {
   ACT.proveedor = $('d-prov').value.trim(); ACT.numero = $('d-num').value.trim(); ACT.fecha = $('d-fecha').value; ACT.tipo = $('d-tipo').value;

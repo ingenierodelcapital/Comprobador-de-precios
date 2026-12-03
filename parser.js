@@ -60,15 +60,19 @@ export function parseLinea(linea) {
     if (/^[A-Za-z]{5,}$/.test(toks[i]) && /^\d{3,}$/.test(toks[i + 1]) && /^[A-Za-zÁÉÍÓÚÑ]/.test(toks[i + 2] || '') && toks[i] === toks[i].toUpperCase()) { toks[i] += toks[i + 1]; toks.splice(i + 1, 1); break; }
   // Código: entre los 3 primeros tokens
   let ic = -1, codigo = null;
-  for (let i = 0; i < Math.min(3, toks.length); i++) { const c = esCodigo(toks[i]); if (c) { ic = i; codigo = c; break; } }
+  for (let i = 0; i < Math.min(3, toks.length); i++) {
+    const c = esCodigo(toks[i]); if (c) { ic = i; codigo = c; break; }
+    if (/^[A-Za-zÁÉÍÓÚÑáéíóúñ]{3,}/.test(toks[i])) break;   // ya empieza la descripción: no hay código
+  }
   if (ic < 0) {
     // Texto ajeno delante (p. ej. el registro mercantil impreso en vertical): buscar un código más adelante
     for (let i = toks.length - 1; i >= 3; i--) {
       const c = esCodigo(toks[i]);
       if (c && /^[A-Z0-9]+$/.test(c) && /^[A-Za-zÁÉÍÓÚÑ]/.test(toks[i + 1] || '')) { ic = i; codigo = c; }
     }
-    if (ic < 0) return null;
   }
+  const sinCodigo = ic < 0;
+  if (sinCodigo) { codigo = ''; if (/\b(TOTAL|BASE|IVA|I\.V\.A|SUMA|IMPONIBLE|RECARGO|VENCIMIENTO|SIGUE|DTO\.?\s*PP)\b/i.test(linea)) return null; }
   // Código partido por el OCR: "CHHIACD 10000"
   if (/^\d{3,}$/.test(toks[ic + 1] || '') && /[A-Z]$/.test(codigo)) { codigo += toks[ic + 1]; toks.splice(ic + 1, 1); }
   // Unir números partidos: "4.207," "80"
@@ -104,6 +108,7 @@ export function parseLinea(linea) {
     if (p < antes.length - 3) break;
   }
   let corregido = '', aviso = '';
+  if (!mejor && sinCodigo) return null;   // sin código solo aceptamos líneas cuyo importe cuadra
   if (!mejor) {
     // Sin cuadre: tomar los dos decimales anteriores al importe y probar correcciones típicas del OCR
     const ds = antes.filter(n => n.dec);
@@ -131,6 +136,11 @@ export function parseLinea(linea) {
   }
   const firstNumI = Math.min(mejor.qt.i ?? mejor.pr.i, mejor.pr.i);
   let desc = toks.slice(ic + 1, firstNumI).join(' ');
+  if (sinCodigo) {
+    // Quitar referencias o nº de línea al inicio ("1", "12.", "REF:")
+    desc = desc.replace(/^(\d{1,3}[.)]?\s+)/, '');
+    if ((desc.match(/[A-Za-zÁÉÍÓÚÑáéíóúñ]{3,}/g) || []).length < 1) return null;
+  }
   const dt = desc.split(' ');
   while (dt.length > 1 && esBasura(dt[dt.length - 1])) dt.pop();
   desc = dt.join(' ').trim();
